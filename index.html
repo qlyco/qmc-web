@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>qmc</title>
+<style>
+html, body { height: 100%; margin: 0; overflow: hidden; background: #000; }
+body { display: grid; place-items: center; }
+button { grid-area: 1 / 1; z-index: 1; padding: 16px 32px; border: 2px solid #45c9c9; background: #10101a; color: #f4f4ec; font: 20px monospace; cursor: pointer; }
+canvas { grid-area: 1 / 1; width: 100vw; height: 100vh; image-rendering: pixelated; outline: none; }
+[hidden] { display: none; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+<button id="power">Power on</button>
+<script>
+const canvas = document.getElementById("canvas")
+const power = document.getElementById("power")
+
+function mountDisk() {
+  FS.mkdir("/disk")
+  // The disk lives in this browser and is saved after every change.
+  FS.mount(IDBFS, { autoPersist: true }, "/disk")
+  addRunDependency("disk")
+  FS.syncfs(true, function (error) {
+    if (error) {
+      console.error(error)
+    }
+
+    removeRunDependency("disk")
+  })
+}
+
+function turnOff() {
+  FS.syncfs(false, () => location.reload())
+}
+
+function readFile(entry) {
+  return new Promise((resolve, reject) => entry.file(resolve, reject))
+}
+
+function readSomeEntries(reader) {
+  return new Promise((resolve, reject) => reader.readEntries(resolve, reject))
+}
+
+async function readEntry(entry, folder) {
+  const path = `${folder}/${entry.name}`
+
+  if (entry.isFile) {
+    const file = await readFile(entry)
+    return [{ path, content: new Uint8Array(await file.arrayBuffer()) }]
+  }
+
+  const found = [{ path }]
+  const reader = entry.createReader()
+  let entries = await readSomeEntries(reader)
+
+  // The browser gives the files of a big folder in several parts.
+  while (entries.length > 0) {
+    for (const child of entries) {
+      found.push(...await readEntry(child, path))
+    }
+
+    entries = await readSomeEntries(reader)
+  }
+
+  return found
+}
+
+async function dropFiles(event) {
+  event.preventDefault()
+  event.stopImmediatePropagation()
+
+  const entries = [...event.dataTransfer.items].map((item) => item.webkitGetAsEntry()).filter(Boolean)
+  const found = await Promise.all(entries.map((entry) => readEntry(entry, "/dropped")))
+
+  if (!window.FS || entries.length === 0) {
+    return
+  }
+
+  FS.mkdirTree("/dropped")
+
+  // qmc looks into this folder in every frame and copies the files to its current folder.
+  for (const { path, content } of found.flat()) {
+    if (content) {
+      FS.writeFile(path, content)
+    } else {
+      FS.mkdirTree(path)
+    }
+  }
+
+  canvas.focus()
+}
+
+window.addEventListener("dragover", (event) => event.preventDefault())
+window.addEventListener("drop", dropFiles, true)
+
+var Module = { canvas, preRun: [mountDisk] }
+
+// Browsers only allow sound and keyboard focus after a click.
+power.addEventListener("click", function () {
+  power.hidden = true
+  canvas.focus()
+
+  const script = document.createElement("script")
+  script.src = "qmc.js"
+  document.body.append(script)
+})
+</script>
+</body>
+</html>
