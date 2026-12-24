@@ -7,22 +7,79 @@
 <style>
 html, body { height: 100%; margin: 0; overflow: hidden; background: #000; }
 body { display: grid; place-items: center; }
-button { grid-area: 1 / 1; z-index: 1; padding: 16px 32px; border: 2px solid #45c9c9; background: #10101a; color: #f4f4ec; font: 20px monospace; cursor: pointer; }
-canvas { grid-area: 1 / 1; width: 100vw; height: 100vh; image-rendering: pixelated; outline: none; }
-[hidden] { display: none; }
+#menu { grid-area: 1 / 1; z-index: 1; display: grid; gap: 16px; }
+button { padding: 16px 32px; border: 2px solid #45c9c9; background: #10101a; color: #f4f4ec; font: 20px monospace; cursor: pointer; }
+canvas { grid-area: 1 / 1; width: 100vw !important; height: 100dvh !important; touch-action: none; image-rendering: pixelated; outline: none; }
+[hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
-<button id="power">Power on</button>
+<div id="menu">
+<button id="power" hidden>Power on</button>
+<button id="export" hidden>Export disk</button>
+</div>
 <script>
 const canvas = document.getElementById("canvas")
+const menu = document.getElementById("menu")
 const power = document.getElementById("power")
+const exportDisk = document.getElementById("export")
+let startFiles = []
+let diskFolder = "/disk"
+
+async function loadText(path) {
+  const answer = await fetch(path)
+  const text = answer.ok ? await answer.text() : ""
+
+  // Some hosts send a web page instead of an error when a file is missing.
+  return text.startsWith("<") ? "" : text
+}
+
+// A web page can't look into a folder, so manifest.json lists the files of the game.
+async function loadLaunchFiles(hasSources) {
+  const folder = (await loadText("launch.txt")).trim()
+
+  if (folder === "") {
+    return []
+  }
+
+  const text = await loadText(folder + "/manifest.json")
+
+  // The game can also be a package from sources.txt.
+  if (text === "" && hasSources) {
+    return [{ path: "/launch.txt", content: folder }]
+  }
+
+  const game = text === "" ? {} : JSON.parse(text)
+
+  if (!game.files) {
+    throw new Error(folder + ": not a package")
+  }
+
+  const files = await Promise.all(game.files.map(async function (name) {
+    const file = await fetch(folder + "/" + name.split("/").map(encodeURIComponent).join("/"))
+
+    if (!file.ok) {
+      throw new Error(folder + "/" + name + " is missing")
+    }
+
+    return { path: "/launch/" + name, content: new Uint8Array(await file.arrayBuffer()) }
+  }))
+
+  return [{ path: "/launch.txt", content: "launch" }, ...files]
+}
+
+function writeStartFiles() {
+  for (const { path, content } of startFiles) {
+    FS.mkdirTree(path.slice(0, path.lastIndexOf("/")))
+    FS.writeFile(path, content)
+  }
+}
 
 function mountDisk() {
-  FS.mkdir("/disk")
+  FS.mkdir(diskFolder)
   // The disk lives in this browser and is saved after every change.
-  FS.mount(IDBFS, { autoPersist: true }, "/disk")
+  FS.mount(IDBFS, { autoPersist: true }, diskFolder)
   addRunDependency("disk")
   FS.syncfs(true, function (error) {
     if (error) {
@@ -32,6 +89,107 @@ function mountDisk() {
     removeRunDependency("disk")
   })
 }
+
+const downloadErrors = { 404: "not found", 429: "too many requests" }
+
+// qmc waits until one of the two files is there.
+async function download(url, contentPath, errorPath) {
+  FS.mkdirTree("/downloads")
+
+  try {
+    const answer = await fetch(url)
+
+    if (!answer.ok) {
+      FS.writeFile(errorPath, downloadErrors[answer.status] ?? "error " + answer.status)
+      return
+    }
+
+    FS.writeFile(contentPath, new Uint8Array(await answer.arrayBuffer()))
+  } catch {
+    FS.writeFile(errorPath, "no connection or not allowed")
+  }
+}
+
+function waitFor(request) {
+  return new Promise(function (resolve, reject) {
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+}
+
+async function hasDisk() {
+  const databases = await indexedDB.databases()
+
+  return databases.some((database) => database.name === diskFolder)
+}
+
+// Emscripten saves the disk as a database with the name of its folder.
+async function readDisk() {
+  const database = await waitFor(indexedDB.open(diskFolder))
+  const files = database.transaction("FILE_DATA").objectStore("FILE_DATA")
+  const [paths, entries] = await Promise.all([waitFor(files.getAllKeys()), waitFor(files.getAll())])
+
+  database.close()
+
+  return paths.map(function (path, i) {
+    const name = path.slice(diskFolder.length + 1)
+    const { contents } = entries[i]
+
+    return contents ? { name, content: new Uint8Array(contents) } : { name: name + "/", content: new Uint8Array() }
+  })
+}
+
+function checksum(bytes) {
+  let sum = -1
+
+  for (const byte of bytes) {
+    sum ^= byte
+
+    for (let i = 0; i < 8; i++) {
+      sum = sum >>> 1 ^ (sum & 1 ? 0xEDB88320 : 0)
+    }
+  }
+
+  return ~sum
+}
+
+const short = (number) => [number & 255, number >> 8 & 255]
+const long = (number) => [...short(number), ...short(number >>> 16)]
+
+// A zip has all files after each other, and then a list of them. The files are not compressed.
+function createZip(files) {
+  const parts = []
+  const list = []
+  let place = 0
+
+  for (const { name, content } of files) {
+    const nameBytes = new TextEncoder().encode(name)
+    const size = long(content.length)
+    // Version 2.0, UTF-8 names, no compression, 1 January 1980.
+    const info = [
+      ...short(20), ...short(0x800), ...short(0), ...long(0x210000),
+      ...long(checksum(content)), ...size, ...size, ...long(nameBytes.length),
+    ]
+    const header = new Uint8Array([...long(0x04034b50), ...info, ...nameBytes])
+
+    parts.push(header, content)
+    list.push(...long(0x02014b50), ...short(20), ...info, ...Array(10).fill(0), ...long(place), ...nameBytes)
+    place += header.length + content.length
+  }
+
+  const count = short(files.length)
+  const end = [...long(0x06054b50), ...long(0), ...count, ...count, ...long(list.length), ...long(place), ...short(0)]
+
+  return new Blob([...parts, new Uint8Array(list), new Uint8Array(end)])
+}
+
+exportDisk.addEventListener("click", async function () {
+  const link = document.createElement("a")
+
+  link.href = URL.createObjectURL(createZip(await readDisk()))
+  link.download = "disk.zip"
+  link.click()
+})
 
 function turnOff() {
   FS.syncfs(false, () => location.reload())
@@ -97,16 +255,37 @@ async function dropFiles(event) {
 window.addEventListener("dragover", (event) => event.preventDefault())
 window.addEventListener("drop", dropFiles, true)
 
-var Module = { canvas, preRun: [mountDisk] }
+var Module = { canvas, preRun: [mountDisk, writeStartFiles] }
 
 // Browsers only allow sound and keyboard focus after a click.
 power.addEventListener("click", function () {
-  power.hidden = true
+  menu.hidden = true
   canvas.focus()
 
   const script = document.createElement("script")
   script.src = "qmc.js"
   document.body.append(script)
+})
+
+loadText("sources.txt").then(async function (sources) {
+  const files = await loadLaunchFiles(sources !== "")
+
+  startFiles = [...files, { path: "/sources.txt", content: sources }]
+
+  if (files.length > 0) {
+    // Every game gets its own disk, also when several games are on the same website.
+    diskFolder = "/disk" + location.pathname.replace(/index\.html$/, "").replaceAll("/", "-")
+    Module.arguments = [diskFolder]
+    power.textContent = "Play"
+  } else {
+    exportDisk.hidden = !await hasDisk()
+  }
+
+  power.hidden = false
+}).catch(function (error) {
+  console.error(error)
+  power.textContent = error.message
+  power.hidden = false
 })
 </script>
 </body>
