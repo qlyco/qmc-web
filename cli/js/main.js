@@ -2,24 +2,33 @@ import { downloadZip } from "./client-zip/index.js"
 import { hasDisk, mountDisk, readDisk } from "./disk.js"
 import { download } from "./download.js"
 import { dropFiles } from "./drop.js"
-import { loadLaunchFiles, loadText } from "./launch.js"
+import { showKeys } from "./keys.js"
+import { loadLaunchFiles } from "./launch.js"
+
+const START_FOLDER = "/qmc"
 
 const canvas = document.getElementById("canvas")
 const menu = document.getElementById("menu")
 const power = document.getElementById("power")
 const exportDisk = document.getElementById("export")
-let startFiles = []
+let launchFiles = []
 let diskFolder = "/disk"
 
-function writeStartFiles() {
-  for (const { path, content } of startFiles) {
-    FS.mkdirTree(path.slice(0, path.lastIndexOf("/")))
-    FS.writeFile(path, content)
+// The files are next to qmc, like on a computer.
+function writeLaunchFiles() {
+  FS.mkdir(START_FOLDER)
+  FS.chdir(START_FOLDER)
+
+  for (const { path, content } of launchFiles) {
+    const fullPath = START_FOLDER + "/" + path
+
+    FS.mkdirTree(fullPath.slice(0, fullPath.lastIndexOf("/")))
+    FS.writeFile(fullPath, content)
   }
 }
 
 // qmc.js needs this name, and qmc calls the other two.
-window.Module = { canvas, preRun: [() => mountDisk(diskFolder), writeStartFiles] }
+window.Module = { canvas, preRun: [() => mountDisk(diskFolder), writeLaunchFiles] }
 window.download = download
 window.turnOff = () => FS.syncfs(false, () => location.reload())
 
@@ -41,6 +50,7 @@ exportDisk.addEventListener("click", async function () {
 // Browsers only allow sound and keyboard focus after a click.
 power.addEventListener("click", function () {
   menu.hidden = true
+  showKeys()
   canvas.focus()
 
   const script = document.createElement("script")
@@ -48,23 +58,15 @@ power.addEventListener("click", function () {
   document.body.append(script)
 })
 
-loadText("sources.txt").then(async function (sources) {
-  const files = await loadLaunchFiles(sources !== "")
-
-  startFiles = [...files, { path: "/sources.txt", content: sources }]
+loadLaunchFiles().then(async function (files) {
+  launchFiles = files
 
   if (files.length > 0) {
-    // Every game gets its own disk, also when several games are on the same website.
+    // Every page with these files gets its own disk, also when several are on the same website.
     diskFolder = "/disk" + location.pathname.replace(/index\.html$/, "").replaceAll("/", "-")
-    Module.arguments = [diskFolder]
-    power.textContent = "Play"
-  } else {
-    exportDisk.hidden = !await hasDisk(diskFolder)
   }
 
-  power.hidden = false
-}).catch(function (error) {
-  console.error(error)
-  power.textContent = error.message
+  Module.arguments = [diskFolder]
+  exportDisk.hidden = !await hasDisk(diskFolder)
   power.hidden = false
 })

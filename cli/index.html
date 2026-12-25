@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>qmc</title>
+<style>
+html, body { height: 100%; margin: 0; overflow: hidden; background: #000; }
+body { display: grid; place-items: center; }
+#menu { grid-area: 1 / 1; z-index: 1; display: grid; gap: 16px; }
+button { padding: 16px 32px; border: 2px solid #45c9c9; background: #10101a; color: #f4f4ec; font: 20px monospace; cursor: pointer; user-select: none; -webkit-user-select: none; }
+button.on { background: #1f8a94; }
+canvas { grid-area: 1 / 1; width: 100vw !important; height: 100dvh !important; touch-action: none; image-rendering: pixelated; outline: none; }
+#keys { display: none; }
+#text { position: fixed; top: 0; left: 0; width: 1px; height: 1px; border: 0; padding: 0; opacity: 0; font-size: 16px; }
+[hidden] { display: none !important; }
+
+/* Phones in portrait have two rows of keys at the bottom. */
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+  body { grid-template-rows: minmax(0, 1fr) auto; }
+  canvas { height: 100% !important; }
+  #keys { width: 100%; box-sizing: border-box; padding: 4px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  #keys button { height: 48px; padding: 0; font-size: min(16px, 3.6vw); touch-action: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+<div id="menu">
+<button id="power" hidden>Run</button>
+<button id="export" hidden>Export disk</button>
+</div>
+<div id="keys" hidden>
+<button data-key="Escape">Esc</button>
+<button data-key="Tab">Tab</button>
+<button data-modifier="Control">Ctrl</button>
+<button id="keyboard">Abc</button>
+<button id="right">Menu</button>
+<button data-key="ArrowUp">&#x25B2;&#xFE0E;</button>
+<button data-key="Enter">Enter</button>
+<button data-modifier="Alt">Alt</button>
+<button data-key="z">Z</button>
+<button data-key="x">X</button>
+<button data-key=" ">Space</button>
+<button data-key="ArrowLeft">&#x25C0;&#xFE0E;</button>
+<button data-key="ArrowDown">&#x25BC;&#xFE0E;</button>
+<button data-key="ArrowRight">&#x25B6;&#xFE0E;</button>
+</div>
+<input id="text" type="password" autocomplete="off" tabindex="-1">
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+pkg install qlycoworks.com/qmc-extras/shell -y
+shell
