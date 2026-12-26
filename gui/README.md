@@ -19,7 +19,7 @@ You need Rust, CMake and a C++ compiler. On Linux, also the development packages
 
 Type `help` to see all commands, `help circle` to see how a function works, and `exit` to close qmc. F11 or Alt+Enter is fullscreen, Ctrl+C stops a program. Many games also work with a gamepad.
 Drop files or folders on the qmc window to copy them into the current folder.
-In the browser, phones in portrait show extra keys below the screen. `Abc` opens the keyboard, `Ctrl` and `Alt` are for the next key, and `Menu` makes the next tap a right click.
+In the browser, phones in portrait show extra keys below the screen. `Abc` opens the keyboard, `Ctrl` is for the next key, and `Menu` makes the next tap a right click.
 
 | Folder | |
 |---|---|
