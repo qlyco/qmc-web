@@ -20,14 +20,13 @@ function toCode(key) {
     return "Digit" + key
   }
 
-  return { " ": "Space", Control: "ControlLeft", Alt: "AltLeft" }[key] ?? key
+  return { " ": "Space", Control: "ControlLeft" }[key] ?? key
 }
 
 function sendKey(type, key) {
   const keyCode = key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0
   const ctrlKey = activeModifiers.has("Control")
-  const altKey = activeModifiers.has("Alt")
-  const options = { key, code: toCode(key), keyCode, ctrlKey, altKey, bubbles: true, cancelable: true }
+  const options = { key, code: toCode(key), keyCode, ctrlKey, bubbles: true, cancelable: true }
 
   window.dispatchEvent(new KeyboardEvent(type, options))
 }
@@ -45,7 +44,7 @@ function toggleModifier(button) {
   button.classList.toggle("on", activeModifiers.has(key))
 }
 
-// Ctrl and Alt are only for one key, like in Termux.
+// Ctrl is only for one key, like in Termux.
 function releaseKey(key) {
   sendKey("keyup", key)
 

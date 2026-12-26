@@ -3,5 +3,6 @@ pkg install qlycoworks.com/qmc-tools/map -y
 pkg install qlycoworks.com/qmc-tools/paint -y
 pkg install qlycoworks.com/qmc-tools/sound -y
 pkg install qlycoworks.com/qmc-tools/tracker -y
-pkg install qlycoworks.com/qmc-tools/view -y
+pkg install qlycoworks.com/qmc-tools/imgview -y
+pkg install qlycoworks.com/qmc-tools/meshview -y
 shell
