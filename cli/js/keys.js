@@ -117,7 +117,7 @@ function setRight(isOn) {
 
 right.addEventListener("click", () => setRight(!isRightOn))
 
-// After Menu, the next finger on the picture is the right mouse button.
+// After Menu, the next touch on the canvas is the right mouse button.
 function useRightButton(event) {
   if (event.type === "pointerdown" && isRightOn && event.target === canvas) {
     rightFinger = event.pointerId

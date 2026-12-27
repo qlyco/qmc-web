@@ -93,7 +93,7 @@ Type `help` in qmc for all functions, and `help fillcircle` for one of them. Lua
 |---|---|
 | `.bmp` | Sprites. The image needs a palette, like `assets/palette.bmp`. Colors above 31 are invisible |
 | `.obj` | 3D meshes. They use the closest colors of the palette, which has groups of 4 shades from dark to light |
-| `.wav` | Sounds. They play as 8 bit, mono and 22050 Hz |
+| `.wav` | Sounds. They play as 8 bit, mono and 11025 Hz |
 | `.qmap`, `.qsong` | Maps and songs. Create them with `map` and `tracker` from [qmc-tools](https://github.com/qlyco/qmc-tools) |
 
 ## Share a game
