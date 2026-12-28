@@ -15,8 +15,8 @@ canvas { grid-area: 1 / 1; width: 100vw !important; height: 100dvh !important; t
 #text { position: fixed; top: 0; left: 0; width: 1px; height: 1px; border: 0; padding: 0; opacity: 0; font-size: 16px; }
 [hidden] { display: none !important; }
 
-/* Phones in portrait have two rows of keys at the bottom. */
-@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+/* Phones and tablets in portrait have two rows of keys at the bottom. */
+@media (pointer: coarse) and (orientation: portrait) {
   body { grid-template-rows: minmax(0, 1fr) auto; }
   canvas { height: 100% !important; }
   #keys { width: 100%; box-sizing: border-box; padding: 4px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }

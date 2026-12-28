@@ -1,6 +1,6 @@
 # qmc
 
-A small virtual computer that you program in Lua, with a 640x360 screen, 32 colors and a command line.
+A small virtual computer that you program in Lua, with a 320x240 screen, 32 colors and a command line.
 Its disk is a normal folder on your computer.
 
 ## Build and run
@@ -19,7 +19,7 @@ You need Rust, CMake and a C++ compiler. On Linux, also the development packages
 
 Type `help` to see all commands, `help circle` to see how a function works, and `exit` to close qmc. F11 or Alt+Enter is fullscreen, Ctrl+C stops a program. Many games also work with a gamepad.
 Drop files or folders on the qmc window to copy them into the current folder.
-In the browser, phones in portrait show extra keys below the screen. `Abc` opens the keyboard, `Ctrl` is for the next key, and `Menu` makes the next tap a right click.
+In the browser, phones and tablets in portrait show extra keys below the screen. `Abc` opens the keyboard, `Ctrl` is for the next key, and `Menu` makes the next tap a right click.
 
 | Folder | |
 |---|---|
@@ -55,7 +55,7 @@ Describe it in a `manifest.json`. `needs` are the addresses of packages that are
 
 ```json
 {
-  "description": "Draw sprites",
+  "description": "Draw pictures",
   "needs": ["qlycoworks.com/qmc-libs/libui"]
 }
 ```
@@ -71,7 +71,7 @@ Save this as `/usr/bin/ball.lua` on the disk with any text editor, then type `ba
 qmc has its own editor too: `pkg install qlycoworks.com/qmc-tools/edit`.
 
 ```lua
-local x = 320
+local x = 160
 
 function _update()
   if btn(0) then x -= 2 end
@@ -81,18 +81,19 @@ end
 
 function _draw()
   clear()
-  fillcircle(x, 180, 20, 26)
+  fillcircle(x, 120, 20, 26)
 end
 ```
 
+`_update` and `_draw` run 60 times per second. If they take too long, the program slows down. Big programs can use `framerate(30)`.
 Without `_update` or `_draw`, a program runs from top to bottom and ends.
 
-Type `help` in qmc for all functions, and `help fillcircle` for one of them. Luau's own functions, like `math`, `string` and `table`, also work.
+Type `help lua` in qmc for all functions, and `help fillcircle` for one of them. Luau's own functions, like `math`, `string` and `table`, also work.
 
 | File | |
 |---|---|
 | `.bmp` | Sprites. The image needs a palette, like `assets/palette.bmp`. Colors above 31 are invisible |
-| `.obj` | 3D meshes. They use the closest colors of the palette, which has groups of 4 shades from dark to light |
+| `.obj` | 3D meshes with colors and BMP textures from their `.mtl` file. They use the closest colors of the palette, which has groups of 4 shades from dark to light |
 | `.wav` | Sounds. They play as 8 bit, mono and 11025 Hz |
 | `.qmap`, `.qsong` | Maps and songs. Create them with `map` and `tracker` from [qmc-tools](https://github.com/qlyco/qmc-tools) |
 
