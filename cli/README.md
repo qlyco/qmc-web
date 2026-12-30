@@ -101,7 +101,7 @@ Type `help api` in qmc for the API groups, `help draw` for the functions of a gr
 ## Build packages with an external editor
 
 Any editor with the [Lua language server](https://luals.github.io) works, like VS Code with the `Lua` extension.
-Unzip the `editor` zip from the [latest release](https://github.com/qlyco/qmc/releases/latest) into the qmc disk folder, or into the folder that your packages are in, and open that folder in the editor. It then knows all functions of qmc.
+Unzip the `editor` zip from the [latest release](https://github.com/qlyco/qmc/releases/latest) into the qmc disk folder, or into the folder that your packages are in, and open that folder in the editor. It then knows all functions of qmc. The zip also has `palette.bmp`, with the colors for a drawing program.
 
 ## Share a game
 
