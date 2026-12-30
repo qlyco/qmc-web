@@ -88,7 +88,7 @@ end
 `_update` and `_draw` run 60 times per second. If they take too long, the program slows down. Big programs can use `framerate(30)`.
 Without `_update` or `_draw`, a program runs from top to bottom and ends.
 
-Type `help lua` in qmc for all functions, and `help fillcircle` for one of them. Luau's own functions, like `math`, `string` and `table`, also work.
+Type `help api` in qmc for the API groups, `help draw` for the functions of a group, and `help fillcircle` for one function. Luau's own functions, like `math`, `string` and `table`, also work.
 
 | File | |
 |---|---|
@@ -97,6 +97,11 @@ Type `help lua` in qmc for all functions, and `help fillcircle` for one of them.
 | `.wav` | Sounds. They play as 8 bit, mono and 11025 Hz |
 | `.mod` | Songs with 4 channels, in the MOD format. Create them with `tracker` from [qmc-tools](https://github.com/qlyco/qmc-tools) |
 | `.qmap` | Maps. Create them with `map` from qmc-tools |
+
+## Build packages with an external editor
+
+Any editor with the [Lua language server](https://luals.github.io) works, like VS Code with the `Lua` extension.
+Unzip the `editor` zip from the [latest release](https://github.com/qlyco/qmc/releases/latest) into the qmc disk folder, or into the folder that your packages are in, and open that folder in the editor. It then knows all functions of qmc.
 
 ## Share a game
 
